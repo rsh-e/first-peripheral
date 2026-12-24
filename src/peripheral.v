@@ -41,9 +41,28 @@ module tqvp_example (
 // Also: after reset coins = 0; the 8 output pins always show the count;
 // past 255 it wraps round (250 + 10 = 4).
 //
-// TODO step B: a register to remember the coins
-// TODO step C: connect the outputs (data_out, uo_out, data_ready, user_interrupt)
-// TODO step D: an always block that resets coins to 0           -> 2 tests pass
+
+reg [7:0] coins;
+// assign something = (condition) ? value_if_true : value_if_false;
+assign data_out = (address == 6'h0) ? {24'h0, coins} : 0;
+assign uo_out = coins;
+assign data_ready     = 1'b1;   // our answer is always ready straight away
+assign user_interrupt = 1'b0;   // we don't use interrupts
+
+// Tells the tools we're not using these inputs on purpose
+wire _unused = &{ui_in, data_read_n, data_in[31:8], 1'b0};
+
+wire writing = (data_write_n != 2'b11);
+always @(posedge clk) begin
+    if (!rst_n) begin
+        coins <= 8'd0;
+    end else if (writing && address == 6'h4 ) begin
+        coins = coins + data_in[7:0];
+    end else if (writing && address == 6'h8) begin
+        coins = 0;
+    end
+end
+
 // TODO step E: ...and adds data_in when the CPU writes to 0x04  -> 4 tests pass
 // TODO step F: ...and clears coins when the CPU writes to 0x08  -> all 5 pass
 // ---------------------------------------------------------------------------
